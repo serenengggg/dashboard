@@ -488,13 +488,13 @@ function renderAll(){
     box.appendChild(d);
   });
 }
-var STRENGTH=["Goblet squats, 3x15","Dumbbell shoulder press, 3x12","Bent-over rows, 3x12","Bicep curls, 3x15","Overhead triceps extension, 3x12","Lateral raises, 3x15","Dumbbell lunges, 3x10 each leg","Plank, 3x30s"];
+var STRENGTH=["Goblet squats, 3x8\u201312","Dumbbell shoulder press, 3x8\u201312","Bent-over rows, 3x8\u201312","Bicep curls, 3x10\u201312","Overhead triceps extension, 3x10\u201312","Lateral raises, 3x12\u201315 (go lighter here)","Dumbbell lunges, 3x8\u201310 each leg","Plank, 3x30\u201345s"];
 var CARDIO="Treadmill: incline 10, speed 3.0, 30 min";
 var KIND=["rest","both","cardio","both","rest","both","rest"];
 var KINDNAME={both:"Strength and cardio",cardio:"Cardio",rest:"Rest day"};
 function plan(box,kind){
   if(kind==="rest")return;
-  if(kind==="both"){box.appendChild(node("p","2kg dumbbells","soft"));var u=node("ul");STRENGTH.forEach(function(x){u.appendChild(node("li",x))});box.appendChild(u)}
+  if(kind==="both"){box.appendChild(node("p","Dumbbells. Pick a weight that makes the last 2 reps hard but still clean. When every set reaches the top number, go up one step next time. Start light the first time with a new weight, and stop if something hurts.","soft"));var u=node("ul");STRENGTH.forEach(function(x){u.appendChild(node("li",x))});box.appendChild(u)}
   box.appendChild(node("p",CARDIO));
 }
 function renderWorkout(){
