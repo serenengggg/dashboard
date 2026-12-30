@@ -43,6 +43,12 @@ svg{display:block;width:100%;overflow:visible}
 @keyframes unfurl{0%{opacity:0;transform:scale(.2) rotate(-50deg)}45%{opacity:1;transform:scale(1.15) rotate(8deg)}100%{opacity:0;transform:translateY(-18px) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.sprout{animation:none;display:none}body{transition:none}}
 [hidden]{display:none!important}
+.task{padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}
+.task a{color:inherit;text-underline-offset:3px}
+.task .row{margin-top:8px;flex-wrap:nowrap}
+.task button{min-height:44px;padding:6px 14px;font-size:.9rem}
+.task.done>a{text-decoration:line-through}
+#workout ul,#rota ul{padding-left:20px;margin:.4em 0}
 </style>
 </head>
 <body>
@@ -69,20 +75,18 @@ svg{display:block;width:100%;overflow:visible}
 </div>
 
 <div id="plan">
-<h2>Job step</h2>
-<p id="goalLine" class="soft" hidden></p>
-<p id="lowHint" class="soft" hidden>A low day. Give it 10 minutes: draft it, and send it another day.</p>
-<textarea id="step" aria-label="Today's job step" maxlength="300"></textarea>
+<h2>Today's list</h2>
+<div id="study"></div>
+<h2>Workout</h2>
+<div id="workout"></div>
 <p><label>I'll walk at <input type="time" id="walkAt" style="width:auto"></label></p>
-
 </div>
+<p id="weighLine" class="note"></p>
 <h2>Later, tap what happened</h2>
 <div class="stack">
   <button id="moved">I moved for 10 minutes</button>
   <button data-c="reach" data-d="1">I reached out<span id="reach"></span></button>
   <button class="undo" data-c="reach" data-d="-1" id="reachUndo">Take one reach-out back</button>
-  <button data-c="solved" data-d="1">I worked a problem<span id="solved"></span></button>
-  <button class="undo" data-c="solved" data-d="-1" id="solvedUndo">Take one problem back</button>
 </div>
 
 <p style="text-align:center"><button id="wShow" class="quiet">Record weight today</button></p>
@@ -106,11 +110,9 @@ svg{display:block;width:100%;overflow:visible}
 
 <details id="weekBox"><summary>This week, in leaves</summary><div id="week"></div></details>
 
-<details><summary>My goal and job steps</summary>
-  <p><input id="goal" maxlength="120" placeholder="My goal, in a few words" aria-label="My goal"></p>
-  <p class="soft">Your own job steps, one per line. Leave empty to use the suggestions.</p>
-  <textarea id="mySteps" rows="5" maxlength="2000" aria-label="My job steps"></textarea>
-</details>
+<details id="allBox"><summary>All LeetCode and concept questions</summary><div id="all"></div></details>
+
+<details><summary>My workout week</summary><div id="rota"></div></details>
 
 <details><summary>Something that needs me</summary>
   <p class="soft">A reply, interview or deadline. It appears at the top from two days before.</p>
@@ -148,7 +150,7 @@ svg{display:block;width:100%;overflow:visible}
    back      nothing recorded in the last 3 days, but something before that
    hardWeek  4 or more "Low" sleeps in the last 7 days
    lowToday  you tapped "Low" today
-   goodRun   you moved, reached out or worked a problem on 4 of the last 5 days
+   goodRun   you moved, reached out or worked a question on 4 of the last 5 days
    monday    it is Monday
    sunday    it is Sunday
    office    it is Wednesday or Thursday
@@ -158,7 +160,7 @@ window.BIRTHDAY = "";
 window.MESSAGES = {
   birthday: [
     "Happy birthday. Nothing on this page is more important than your day.",
-    "Happy birthday. The job step can wait, if you want it to."
+    "Happy birthday. The list can wait, if you want it to."
   ],
   back: [
     "Welcome back. Start from today.",
@@ -175,8 +177,8 @@ window.MESSAGES = {
   ],
   lowToday: [
     "Low today. Ten minutes counts.",
-    "A tired morning. Draft it now and send it when you're clearer.",
-    "Go gently. The step can be very small."
+    "A tired morning. One review is plenty.",
+    "Go gently. Today can be very small."
   ],
   goodRun: [
     "The last few days had real effort in them.",
@@ -195,7 +197,7 @@ window.MESSAGES = {
     "Look back kindly. Short answers are fine."
   ],
   office: [
-    "A long day: office, then school. Keep the job step small.",
+    "A long day: office, then school. Keep it small.",
     "Today already asks a lot. A short walk between places counts."
   ],
   ordinary: [
@@ -209,6 +211,7 @@ window.MESSAGES = {
 <script>
 (function(){
 "use strict";
+var BANK=[["two-sum","Two Sum","Arrays & Hashing",0,"",4,"m","2026-12-16",13],["contains-duplicate","Contains Duplicate","Arrays & Hashing",0,"",4,"m","2026-11-24",6],["valid-anagram","Valid Anagram","Arrays & Hashing",0,"",4,"m","2026-12-29",9],["group-anagrams","Group Anagrams","Arrays & Hashing",0,"",4,"m","2026-11-27",5],["top-k-frequent-elements","Top K Frequent Elements","Arrays & Hashing",0,"",3,"s","2026-12-08",9],["product-of-array-except-self","Product of Array Except Self","Arrays & Hashing",0,"",4,"m","2026-12-20",9],["valid-sudoku","Valid Sudoku","Arrays & Hashing",0,"",4,"m","2026-12-15",5],["longest-consecutive-sequence","Longest Consecutive Sequence","Arrays & Hashing",0,"",4,"m","2026-12-01",4],["valid-palindrome","Valid Palindrome","Two Pointers",0,"",4,"m","2026-12-14",6],["two-sum-ii","Two Sum II (Input Array Is Sorted)","Two Pointers",0,"",4,"m","2026-12-08",5],["3sum","3Sum","Two Pointers",0,"",4,"m","2026-12-16",8],["container-with-most-water","Container With Most Water","Two Pointers",0,"",4,"m","2026-12-08",4],["trapping-rain-water","Trapping Rain Water","Two Pointers",0,"",4,"m","2026-12-16",9],["best-time-to-buy-and-sell-stock","Best Time to Buy and Sell Stock","Sliding Window",0,"",3,"s","2026-12-18",7],["longest-substring-without-repeating-characters","Longest Substring Without Repeating Characters","Sliding Window",0,"",3,"s","2026-12-07",8],["longest-repeating-character-replacement","Longest Repeating Character Replacement","Sliding Window",0,"",3,"s","2026-12-08",7],["permutation-in-string","Permutation in String","Sliding Window",0,"",3,"s","2026-12-11",9],["minimum-window-substring","Minimum Window Substring","Sliding Window",0,"",3,"s","2026-12-08",10],["valid-parentheses","Valid Parentheses","Stack",0,"",0,"s","2026-12-03",6],["min-stack","Min Stack","Stack",0,"",4,"m","2027-01-06",6],["evaluate-reverse-polish-notation","Evaluate Reverse Polish Notation","Stack",0,"",4,"m","2027-01-06",4],["daily-temperatures","Daily Temperatures","Stack",0,"",3,"s","2026-12-10",5],["car-fleet","Car Fleet","Stack",0,"",3,"s","2026-12-11",6],["binary-search","Binary Search","Binary Search",0,"",3,"s","2026-12-09",5],["search-a-2d-matrix","Search a 2D Matrix","Binary Search",0,"",3,"s","2026-12-08",3],["koko-eating-bananas","Koko Eating Bananas","Binary Search",0,"",0,"s","2026-12-03",5],["find-minimum-in-rotated-sorted-array","Find Minimum in Rotated Sorted Array","Binary Search",0,"",0,"s","2026-12-03",4],["search-in-rotated-sorted-array","Search in Rotated Sorted Array","Binary Search",0,"",2,"s","2026-12-09",5],["time-based-key-value-store","Time Based Key-Value Store","Binary Search",0,"",0,"s","2026-12-03",5],["reverse-linked-list","Reverse Linked List","Linked List",0,"",2,"s","2026-12-03",4],["merge-two-sorted-lists","Merge Two Sorted Lists","Linked List",0,"",1,"s","2026-12-09",4],["reorder-list","Reorder List","Linked List",0,"",0,"n","",0],["remove-nth-node-from-end-of-list","Remove Nth Node From End of List","Linked List",0,"",0,"n","",0],["linked-list-cycle","Linked List Cycle","Linked List",0,"",0,"n","",0],["invert-binary-tree","Invert Binary Tree","Trees",0,"",0,"n","",0],["maximum-depth-of-binary-tree","Maximum Depth of Binary Tree","Trees",0,"",0,"n","",0],["same-tree","Same Tree","Trees",0,"",0,"n","",0],["subtree-of-another-tree","Subtree of Another Tree","Trees",0,"",0,"n","",0],["lowest-common-ancestor-of-a-bst","Lowest Common Ancestor of a BST","Trees",0,"",0,"n","",0],["binary-tree-level-order-traversal","Binary Tree Level Order Traversal","Trees",0,"",0,"n","",0],["validate-binary-search-tree","Validate Binary Search Tree","Trees",0,"",0,"n","",0],["kth-smallest-element-in-a-bst","Kth Smallest Element in a BST","Trees",0,"",0,"n","",0],["find-median-from-data-stream","Find Median From Data Stream","Heap / Priority Queue",0,"",0,"n","",0],["number-of-islands","Number of Islands","Graphs",0,"",0,"n","",0],["clone-graph","Clone Graph","Graphs",0,"",0,"n","",0],["pacific-atlantic-water-flow","Pacific Atlantic Water Flow","Graphs",0,"",0,"n","",0],["course-schedule","Course Schedule","Graphs",0,"",0,"n","",0],["graph-valid-tree","Graph Valid Tree","Graphs",0,"",0,"n","",0],["number-of-connected-components-in-an-undirected-graph","Number of Connected Components in an Undirected Graph","Graphs",0,"",0,"n","",0],["climbing-stairs","Climbing Stairs","1-D Dynamic Programming",0,"",0,"n","",0],["house-robber","House Robber","1-D Dynamic Programming",0,"",0,"n","",0],["house-robber-ii","House Robber II","1-D Dynamic Programming",0,"",0,"n","",0],["longest-palindromic-substring","Longest Palindromic Substring","1-D Dynamic Programming",0,"",0,"n","",0],["palindromic-substrings","Palindromic Substrings","1-D Dynamic Programming",0,"",0,"n","",0],["decode-ways","Decode Ways","1-D Dynamic Programming",0,"",0,"n","",0],["coin-change","Coin Change","1-D Dynamic Programming",0,"",0,"n","",0],["maximum-product-subarray","Maximum Product Subarray","1-D Dynamic Programming",0,"",0,"n","",0],["word-break","Word Break","1-D Dynamic Programming",0,"",0,"n","",0],["longest-increasing-subsequence","Longest Increasing Subsequence","1-D Dynamic Programming",0,"",0,"n","",0],["unique-paths","Unique Paths","2-D Dynamic Programming",0,"",0,"n","",0],["longest-common-subsequence","Longest Common Subsequence","2-D Dynamic Programming",0,"",0,"n","",0],["word-search","Word Search","Backtracking",0,"",0,"n","",0],["generate-parentheses","Generate Parentheses","Backtracking",0,"",0,"n","",0],["implement-trie-prefix-tree","Implement Trie (Prefix Tree)","Tries",0,"",0,"n","",0],["design-add-and-search-words-data-structure","Design Add and Search Words Data Structure","Tries",0,"",0,"n","",0],["word-search-ii","Word Search II","Tries",0,"",0,"n","",0],["alien-dictionary","Alien Dictionary","Advanced Graphs",0,"",0,"n","",0],["maximum-subarray","Maximum Subarray","Greedy",0,"",0,"n","",0],["jump-game","Jump Game","Greedy",0,"",0,"n","",0],["insert-interval","Insert Interval","Intervals",0,"",0,"n","",0],["merge-intervals","Merge Intervals","Intervals",0,"",0,"n","",0],["non-overlapping-intervals","Non-overlapping Intervals","Intervals",0,"",0,"n","",0],["meeting-rooms","Meeting Rooms","Intervals",0,"",0,"n","",0],["meeting-rooms-ii","Meeting Rooms II","Intervals",0,"",0,"n","",0],["rotate-image","Rotate Image","Math & Geometry",0,"",0,"n","",0],["spiral-matrix","Spiral Matrix","Math & Geometry",0,"",0,"n","",0],["set-matrix-zeroes","Set Matrix Zeroes","Math & Geometry",0,"",0,"n","",0],["number-of-1-bits","Number of 1 Bits","Bit Manipulation",0,"",0,"n","",0],["counting-bits","Counting Bits","Bit Manipulation",0,"",0,"n","",0],["reverse-bits","Reverse Bits","Bit Manipulation",0,"",0,"n","",0],["missing-number","Missing Number","Bit Manipulation",0,"",0,"n","",0],["sum-of-two-integers","Sum of Two Integers","Bit Manipulation",0,"",0,"n","",0],["encode-and-decode-strings","Encode and Decode Strings","Arrays & Hashing",0,"",0,"n","",0],["sliding-window-maximum","Sliding Window Maximum","Sliding Window",0,"",0,"n","",0],["largest-rectangle-in-histogram","Largest Rectangle in Histogram","Stack",0,"",0,"n","",0],["median-of-two-sorted-arrays","Median of Two Sorted Arrays","Binary Search",0,"",0,"n","",0],["merge-k-sorted-lists","Merge K Sorted Lists","Linked List",0,"",0,"n","",0],["construct-binary-tree-from-preorder-and-inorder-traversal","Construct Binary Tree From Preorder and Inorder Traversal","Trees",0,"",0,"n","",0],["binary-tree-maximum-path-sum","Binary Tree Maximum Path Sum","Trees",0,"",0,"n","",0],["serialize-and-deserialize-binary-tree","Serialize and Deserialize Binary Tree","Trees",0,"",0,"n","",0],["copy-list-with-random-pointer","Copy List with Random Pointer","Linked List",0,"",0,"n","",0],["add-two-numbers","Add Two Numbers","Linked List",0,"",0,"n","",0],["lru-cache","LRU Cache","Linked List",0,"",0,"n","",0],["diameter-of-binary-tree","Diameter of Binary Tree","Trees",0,"",0,"n","",0],["balanced-binary-tree","Balanced Binary Tree","Trees",0,"",0,"n","",0],["kth-largest-element-in-a-stream","Kth Largest Element in a Stream","Heap / Priority Queue",0,"",0,"n","",0],["last-stone-weight","Last Stone Weight","Heap / Priority Queue",0,"",0,"n","",0],["k-closest-points-to-origin","K Closest Points to Origin","Heap / Priority Queue",0,"",0,"n","",0],["kth-largest-element-in-an-array","Kth Largest Element in an Array","Heap / Priority Queue",0,"",0,"n","",0],["task-scheduler","Task Scheduler","Heap / Priority Queue",0,"",0,"n","",0],["max-area-of-island","Max Area of Island","Graphs",0,"",0,"n","",0],["islands-and-treasure","Islands and Treasure","Graphs",0,"",0,"n","",0],["rotting-oranges","Rotting Oranges","Graphs",0,"",0,"n","",0],["surrounded-regions","Surrounded Regions","Graphs",0,"",0,"n","",0],["course-schedule-ii","Course Schedule II","Graphs",0,"",0,"n","",0],["redundant-connection","Redundant Connection","Graphs",0,"",0,"n","",0],["word-ladder","Word Ladder","Graphs",0,"",0,"n","",0],["min-cost-climbing-stairs","Min Cost Climbing Stairs","1-D Dynamic Programming",0,"",0,"n","",0],["partition-equal-subset-sum","Partition Equal Subset Sum","1-D Dynamic Programming",0,"",0,"n","",0],["best-time-to-buy-and-sell-stock-with-cooldown","Best Time to Buy and Sell Stock With Cooldown","2-D Dynamic Programming",0,"",0,"n","",0],["coin-change-ii","Coin Change II","2-D Dynamic Programming",0,"",0,"n","",0],["target-sum","Target Sum","2-D Dynamic Programming",0,"",0,"n","",0],["interleaving-string","Interleaving String","2-D Dynamic Programming",0,"",0,"n","",0],["longest-increasing-path-in-a-matrix","Longest Increasing Path in a Matrix","2-D Dynamic Programming",0,"",0,"n","",0],["distinct-subsequences","Distinct Subsequences","2-D Dynamic Programming",0,"",0,"n","",0],["edit-distance","Edit Distance","2-D Dynamic Programming",0,"",0,"n","",0],["burst-balloons","Burst Balloons","2-D Dynamic Programming",0,"",0,"n","",0],["regular-expression-matching","Regular Expression Matching","2-D Dynamic Programming",0,"",0,"n","",0],["subsets","Subsets","Backtracking",0,"",0,"n","",0],["combination-sum","Combination Sum","Backtracking",0,"",0,"n","",0],["permutations","Permutations","Backtracking",0,"",0,"n","",0],["subsets-ii","Subsets II","Backtracking",0,"",0,"n","",0],["combination-sum-ii","Combination Sum II","Backtracking",0,"",0,"n","",0],["palindrome-partitioning","Palindrome Partitioning","Backtracking",0,"",0,"n","",0],["letter-combinations-of-a-phone-number","Letter Combinations of a Phone Number","Backtracking",0,"",0,"n","",0],["n-queens","N-Queens","Backtracking",0,"",0,"n","",0],["reconstruct-itinerary","Reconstruct Itinerary","Advanced Graphs",0,"",0,"n","",0],["min-cost-to-connect-all-points","Min Cost to Connect All Points","Advanced Graphs",0,"",0,"n","",0],["network-delay-time","Network Delay Time","Advanced Graphs",0,"",0,"n","",0],["swim-in-rising-water","Swim in Rising Water","Advanced Graphs",0,"",0,"n","",0],["cheapest-flights-within-k-stops","Cheapest Flights Within K Stops","Advanced Graphs",0,"",0,"n","",0],["jump-game-ii","Jump Game II","Greedy",0,"",0,"n","",0],["gas-station","Gas Station","Greedy",0,"",0,"n","",0],["hand-of-straights","Hand of Straights","Greedy",0,"",0,"n","",0],["merge-triplets-to-form-target-triplet","Merge Triplets to Form Target Triplet","Greedy",0,"",0,"n","",0],["partition-labels","Partition Labels","Greedy",0,"",0,"n","",0],["valid-parenthesis-string","Valid Parenthesis String","Greedy",0,"",0,"n","",0],["minimum-interval-to-include-each-query","Minimum Interval to Include Each Query","Intervals",0,"",0,"n","",0],["happy-number","Happy Number","Math & Geometry",0,"",0,"n","",0],["plus-one","Plus One","Math & Geometry",0,"",0,"n","",0],["pow-x-n","Pow(x, n)","Math & Geometry",0,"",0,"n","",0],["multiply-strings","Multiply Strings","Math & Geometry",0,"",0,"n","",0],["detect-squares","Detect Squares","Math & Geometry",0,"",0,"n","",0],["single-number","Single Number","Bit Manipulation",0,"",0,"n","",0],["reverse-integer","Reverse Integer","Bit Manipulation",0,"",0,"n","",0],["find-the-duplicate-number","Find the Duplicate Number","Linked List",0,"",0,"n","",0],["reverse-nodes-in-k-group","Reverse Nodes in k-Group","Linked List",0,"",0,"n","",0],["binary-tree-right-side-view","Binary Tree Right Side View","Trees",0,"",0,"n","",0],["count-good-nodes-in-binary-tree","Count Good Nodes in Binary Tree","Trees",0,"",0,"n","",0],["design-twitter","Design Twitter","Heap / Priority Queue",0,"",0,"n","",0],["tokenization-bpe","Tokenization & BPE","LLM Fundamentals",1,"How text becomes tokens; why token count ≠ word count and why it affects cost/context limits.",4,"m","",3],["embeddings","Embeddings","LLM Fundamentals",1,"How words/sentences become vectors; why 'similar meaning' ends up as 'nearby vectors'.",4,"m","",3],["self-attention-multi-head","Self-Attention & Multi-Head Attention","LLM Fundamentals",1,"How a transformer decides which other tokens matter when encoding each token.",4,"m","",4],["transformer-architecture","Transformer Architecture","LLM Fundamentals",1,"Encoder/decoder blocks, positional encoding, why transformers replaced RNNs.",4,"m","",3],["context-window-sampling","Context Window & Autoregressive Sampling","LLM Fundamentals",1,"What limits how much text a model can 'see'; temperature/top-k/top-p and how they shape output.",4,"m","",3],["pretraining-vs-finetuning","Pretraining vs Fine-tuning","Training & Adaptation",1,"What a base model learns vs what fine-tuning changes, and why most apps skip fine-tuning.",4,"m","",3],["instruction-tuning","Instruction Tuning","Training & Adaptation",1,"How a base model becomes a model that follows instructions/chat format.",4,"m","",1],["rlhf-dpo","RLHF & DPO","Training & Adaptation",1,"How human preference data shapes model behavior; reward model + PPO basics, and how DPO simplifies it.",0,"n","",0],["lora-peft","Parameter-Efficient Fine-tuning (LoRA/QLoRA)","Training & Adaptation",1,"Why you fine-tune a small set of added parameters instead of the whole model.",0,"n","",0],["overfitting-regularization","Overfitting, Underfitting & Regularization","Training & Adaptation",1,"Core ML failure modes and how they show up outside classic ML too.",0,"n","",0],["vector-similarity-search","Vector Similarity Search","Retrieval & Applied Architecture",1,"Cosine similarity, nearest-neighbor search, why exact search doesn't scale (ANN indexes).",0,"n","",0],["chunking-strategies","Chunking Strategies","Retrieval & Applied Architecture",1,"How chunk size/overlap choices affect retrieval quality — ties directly to your RAG project.",0,"n","",0],["hybrid-search-reranking","Hybrid Search & Reranking","Retrieval & Applied Architecture",1,"Combining keyword + vector search, and why a second reranking pass often improves results.",0,"n","",0],["rag-architecture-deepdive","RAG Architecture Deep-dive","Retrieval & Applied Architecture",1,"End-to-end RAG pipeline tradeoffs — you've built one, now be able to explain every design decision in it.",0,"n","",0],["prompt-engineering-patterns","Prompt Engineering Patterns","Prompting & Agents",1,"Few-shot examples, system vs user prompts, structured output prompting.",0,"n","",0],["chain-of-thought-reasoning","Chain-of-Thought & Reasoning Prompts","Prompting & Agents",1,"Why asking a model to 'think step by step' changes output quality, and its limits.",0,"n","",0],["function-tool-calling","Function / Tool Calling","Prompting & Agents",1,"How a model requests a function call and how the app executes it and returns results.",0,"n","",0],["agent-loops-react","Agent Loops (ReAct-style)","Prompting & Agents",1,"Think → act → observe loops; how agents decide when to stop.",0,"n","",0],["multi-agent-orchestration","Multi-Agent Orchestration","Prompting & Agents",1,"Basic patterns for coordinating multiple LLM calls/agents on one task.",0,"n","",0],["hallucination-grounding","Hallucination & Grounding","Evaluation, Safety & Ops",1,"Why models confidently make things up, and how grounding (RAG, citations) reduces it.",0,"n","",0],["evaluation-methods-llm-judge","Evaluation Methods (LLM-as-judge, benchmarks)","Evaluation, Safety & Ops",1,"How teams measure 'is this actually good' beyond eyeballing outputs.",0,"n","",0],["bias-guardrails","Bias & Guardrails","Evaluation, Safety & Ops",1,"Where bias enters (training data, prompts) and common guardrail approaches (filters, classifiers).",0,"n","",0],["latency-cost-tradeoffs","Latency & Cost Tradeoffs","Evaluation, Safety & Ops",1,"Quantization, distillation, caching, batching — how teams make LLM apps fast and cheap enough to ship.",0,"n","",0],["bias-variance-core-ml","Bias-Variance Tradeoff & Core ML Foundations","Evaluation, Safety & Ops",1,"The classic ML tradeoff underlying most of the above — useful in DS interviews too.",0,"n","",0]];
 var KEY="morningLetter.v1";
 var $=function(id){return document.getElementById(id)};
 var pad=function(n){return String(n).padStart(2,"0")};
@@ -216,7 +219,6 @@ var iso=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.get
 var parse=function(s){var p=s.split("-");return new Date(+p[0],p[1]-1,+p[2],12)};
 var add=function(s,n){var d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 var today=function(){return iso(new Date())};
-var STEPS=["Message one person about their work.","Send one application.","Ask someone what their team looks for.","Improve one line of your resume, then send it to one place.","Follow up with someone you have not heard from."];
 
 function sample(){
   var days={},end=today(),i,d,w,kg=[60.3,60.1,60.2],k=0;
@@ -235,11 +237,19 @@ function sample(){
 }
 
 function isDate(s){return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(parse(s))===s}
+function cleanState(s){
+  if(!s||typeof s!=="object"||["n","s","m"].indexOf(s.status)<0)return null;
+  return {status:s.status,stage:Math.max(0,Math.min(4,s.stage|0)),nextDue:isDate(s.nextDue)?s.nextDue:"",attempts:Math.max(0,s.attempts|0)};
+}
 function clean(x){
   if(!x||x.version!==1||typeof x.days!=="object"||!x.days||Array.isArray(x.days))throw new Error("not a Morning letter file");
   var out={version:1,days:{},needs:[],lastExport:isDate(x.lastExport)?x.lastExport:null};
   var st=x.settings||{};
   out.settings={goal:typeof st.goal==="string"?st.goal.slice(0,120):"",steps:typeof st.steps==="string"?st.steps.slice(0,2000):""};
+  out.study={};
+  var sv=x.study&&typeof x.study==="object"?x.study:{};
+  BANK.forEach(function(q){var s=cleanState(sv[q[0]]);if(s)out.study[q[0]]=s});
+  out.milestone=Number.isInteger(x.milestone)&&x.milestone>0&&x.milestone<10?x.milestone:1;
   Object.keys(x.days).forEach(function(d){
     var a=x.days[d],e={};
     if(!isDate(d)||!a||typeof a!=="object")return;
@@ -250,6 +260,8 @@ function clean(x){
     if(typeof a.weight==="number"&&a.weight>=20&&a.weight<=300)e.weight=a.weight;
     ["step","walkAt","work","body","show"].forEach(function(f){if(typeof a[f]==="string")e[f]=a[f].slice(0,300)});
     if(a.sample===true)e.sample=true;
+    if(a.project===true)e.project=true;
+    if(a.items&&typeof a.items==="object")BANK.forEach(function(q){var it=a.items[q[0]];if(!it)return;(e.items||(e.items={}))[q[0]]={fail:it.fail===true,fresh:it.fresh===true,prev:cleanState(it.prev)}});
     out.days[d]=e;
   });
   (Array.isArray(x.needs)?x.needs:[]).forEach(function(n){
@@ -310,17 +322,11 @@ function render(){
   $("plan").hidden=!!e.away;
   $("away").textContent=e.away?"Away or off. Tap to undo.":"Travelling or taking the day off";
   if(e.away)$("daytype").textContent="Away or off. Nothing is expected.";
-  var cfg=settings(),own=cfg.steps.split("\n").map(function(x){return x.trim()}).filter(Boolean),pool=own.length?own:STEPS;
-  $("goalLine").hidden=!cfg.goal;$("goalLine").textContent="Toward: "+cfg.goal;
-  if(document.activeElement!==$("goal"))$("goal").value=cfg.goal;
-  if(document.activeElement!==$("mySteps"))$("mySteps").value=cfg.steps;
   $("bedtime").hidden=!(cur===today()&&!e.away&&(w===2||w===3)&&new Date().getHours()>=18);
   [].forEach.call($("rest").children,function(b){b.setAttribute("aria-pressed",e.rest===b.dataset.v)});
-  $("lowHint").hidden=e.rest!=="low";
-  if(document.activeElement!==$("step"))$("step").value=e.step!==undefined?e.step:cur<today()?"":pool[Math.floor(d.getTime()/864e5)%pool.length];
   $("walkAt").value=e.walkAt||"";
   $("moved").setAttribute("aria-pressed",!!e.moved);
-  ["reach","solved"].forEach(function(f){$(f).textContent=e[f]?" \u00b7 "+e[f]:"";$(f+"Undo").style.visibility=e[f]?"visible":"hidden"});
+  ["reach"].forEach(function(f){$(f).textContent=e[f]?" \u00b7 "+e[f]:"";$(f+"Undo").style.visibility=e[f]?"visible":"hidden"});
   theme();
   var showW=w===1||!!e.weight||wOpen===cur;
   $("weightBox").hidden=!showW;$("wShow").hidden=showW;
@@ -328,7 +334,7 @@ function render(){
   if(document.activeElement!==$("weight")){$("weight").value=e.weight||"";$("weight").placeholder=lastWeight()?"last: "+lastWeight():"kg"}
   $("sunday").hidden=w!==0;
   [].forEach.call(document.querySelectorAll("[data-q]"),function(t){if(document.activeElement!==t)t.value=e[t.dataset.q]||""});
-  renderWeek();renderNeeds();renderMessage();
+  renderStudy();renderWorkout();renderWeek();renderNeeds();renderMessage();
   $("sampleBar").hidden=!Object.keys(data.days).some(function(k){return data.days[k].sample});
   $("lastExport").textContent=data.lastExport?"Last export started on "+data.lastExport+".":"You have not exported yet.";
 }
@@ -356,7 +362,7 @@ function renderWeek(){
   var w=parse(cur).getDay(),mon=add(cur,-((w+6)%7)),sum={moved:0,reach:0,solved:0},box=$("week"),i;
   var days=[];for(i=0;i<7;i++){var e=data.days[add(mon,i)]||{};days.push(e);if(e.moved)sum.moved++;sum.reach+=e.reach||0;sum.solved+=e.solved||0}
   box.replaceChildren();
-  [["moved","Moving"],["reach","Reaching out"],["solved","Problems"]].forEach(function(r){
+  [["moved","Moving"],["reach","Reaching out"],["solved","Questions"]].forEach(function(r){
     var n=sum[r[0]],svg=picture(box,r[1]+(n?", "+n:""),44);
     el("path",{d:"M0 30Q80 22 160 30T320 26",fill:"none",stroke:"var(--leaf)","stroke-width":1.5},svg);
     for(var k=0;k<Math.min(n,10);k++){
@@ -385,6 +391,120 @@ function sprout(at){
   el("path",{d:LEAF},s);
   s.style.left=(r.right-46)+"px";s.style.top=(r.top-10)+"px";
   setTimeout(function(){s.remove()},950);
+}
+
+/* ===== study list, workout, weigh-in ===== */
+var GAP=[1,3,7,16,35],TUTOR="https://claude.ai/artifact/UhR4PWHASjLyU5Eyh82FXf";
+var PLANNER="https://claude.ai/artifact/BjjKzYhxAFWXyyuULaFHzS";
+function state(q){return (data.study&&data.study[q[0]])||{status:q[6],stage:q[5],nextDue:q[7],attempts:q[8]}}
+function node(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
+function link(url,text){var a=node("a",text);a.href=url;a.target="_blank";a.rel="noopener";return a}
+function mark(q,fail){
+  var t=today(),s=state(q),concept=q[3]===1,first=s.status==="n",n={attempts:s.attempts+1};
+  dropSamples();
+  var e=data.days[t]||(data.days[t]={});
+  if((e.items||{})[q[0]])return;
+  (e.items||(e.items={}))[q[0]]={fail:!!fail,fresh:first,prev:(data.study||{})[q[0]]||null};
+  if(!fail&&concept){n.status="m";n.stage=4;n.nextDue=""}
+  else if(!fail&&!first){n.stage=Math.min(s.stage+1,4);n.nextDue=add(t,GAP[n.stage]);n.status=n.stage===4?"m":"s"}
+  else{n.stage=0;n.nextDue=add(t,1);n.status="s"}
+  (data.study||(data.study={}))[q[0]]=n;
+  e.solved=Math.min(99,(e.solved||0)+1);
+  $("saved").textContent=save()?"":"Not saved.";render();
+}
+function unmark(q){
+  var e=data.days[today()],it=e&&e.items&&e.items[q[0]];if(!it)return;
+  if(it.prev)data.study[q[0]]=it.prev;else delete data.study[q[0]];
+  delete e.items[q[0]];if(e.solved>1)e.solved--;else delete e.solved;
+  save();render();
+}
+function task(q){
+  var t=today(),s=state(q),it=((data.days[cur]||{}).items||{})[q[0]];
+  var box=node("div","","task"+(it?" done":""));
+  box.appendChild(link(q[3]?TUTOR+"#"+q[0]:"https://leetcode.com/problems/"+(q[0]==="lowest-common-ancestor-of-a-bst"?"lowest-common-ancestor-of-a-binary-search-tree":q[1].toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""))+"/",q[1]));
+  var info=q[2]+" \u00b7 "+(it?(it.fail?"struggled":"done"):s.status==="n"?"new":s.status==="m"?(q[3]?"learned":"mastered"):s.nextDue<=t?"review due":"review on "+s.nextDue);
+  var small=node("div",info,"soft");
+  if(!q[3]){small.appendChild(document.createTextNode(" \u00b7 "));small.appendChild(link("https://www.youtube.com/results?search_query="+encodeURIComponent("neetcode "+q[1]),"video"))}
+  box.appendChild(small);
+  if(q[4])box.appendChild(node("div",q[4],"soft"));
+  if(cur===t){
+    var row=node("div","","row"),btn=function(label,fn){var b=node("button",label);b.onclick=fn;row.appendChild(b)};
+    if(it)btn("Undo",function(){unmark(q)});
+    else if(s.status==="n")btn("Learned",function(){mark(q)});
+    else if(s.status==="s"){btn("Reviewed",function(){mark(q)});btn("Struggled",function(){mark(q,true)})}
+    if(row.children.length)box.appendChild(row);
+  }
+  return box;
+}
+function renderStudy(){
+  var box=$("study"),w=parse(cur).getDay(),t=today(),e=data.days[cur]||{},items=e.items||{};
+  var open=box.querySelector("details"),wasOpen=open&&open.open;
+  box.replaceChildren();
+  var done=BANK.filter(function(q){return items[q[0]]});
+  done.forEach(function(q){box.appendChild(task(q))});
+  if(cur<t){if(!done.length)box.appendChild(node("p","Nothing marked that day.","soft"));renderAll();return}
+  var fresh=function(c){return BANK.filter(function(q){return q[3]===c&&!items[q[0]]&&state(q).status==="n"})};
+  var due=BANK.filter(function(q){var s=state(q);return !items[q[0]]&&s.status==="s"&&s.nextDue<=cur}).sort(function(a,b){return state(a).nextDue<state(b).nextDue?-1:1});
+  var used=function(c,f){return done.filter(function(q){return q[3]===c&&(f===undefined||items[q[0]].fresh===f)}).length};
+  var show=[],more=[];
+  if(w===1||w===3||w===5){
+    var left=Math.max(0,3-used(0,false));show=due.slice(0,left);more=due.slice(left);
+    if(!used(0,true))show=show.concat(fresh(0).slice(0,1));
+  }else if(w===2||w===4){
+    var m=data.milestone||1,p=node("div","","task"+(e.project?" done":""));
+    p.appendChild(link(PLANNER,m>8?"Planner Agent: all 8 milestones done":"Planner Agent: milestone "+m+" of 8"));
+    if(cur===t&&m<=8){
+      var row=node("div","","row"),a=node("button",e.project?"Undo":"Worked on it"),f=node("button","Milestone finished");
+      a.onclick=function(){set("project",!get().project)};
+      f.onclick=function(){if(confirm("Finish milestone "+m+" and move to the next?")){data.milestone=m+1;save();render()}};
+      row.appendChild(a);row.appendChild(f);p.appendChild(row);
+    }
+    box.appendChild(p);
+    var one=used(0,false)?0:1;show=due.slice(0,one);more=due.slice(one);
+  }else{
+    var room=Math.max(0,2-used(0));
+    show=due.filter(function(q){return !q[3]}).slice(0,room);
+    show=show.concat(fresh(0).slice(0,room-show.length)).concat(fresh(1).slice(0,Math.max(0,2-used(1,true))));
+    more=due.filter(function(q){return show.indexOf(q)<0});
+  }
+  show.forEach(function(q){box.appendChild(task(q))});
+  if(more.length){
+    var d=node("details");d.open=!!wasOpen;d.appendChild(node("summary",more.length+" more reviews waiting, if you want them"));
+    more.forEach(function(q){d.appendChild(task(q))});box.appendChild(d);
+  }
+  renderAll();
+}
+function renderAll(){
+  var box=$("all");if(!$("allBox").open){box.replaceChildren();return}
+  var opened=[].map.call(box.querySelectorAll("details[open]>summary"),function(s){return s.dataset.cat});
+  box.replaceChildren();
+  var cats={};BANK.forEach(function(q){var k=(q[3]?"Concepts: ":"LeetCode: ")+q[2];(cats[k]||(cats[k]=[])).push(q)});
+  Object.keys(cats).forEach(function(k){
+    var d=node("details"),n=cats[k].filter(function(q){return state(q).status!=="n"}).length;
+    var s=node("summary",k+" ("+n+"/"+cats[k].length+" started)");s.dataset.cat=k;d.appendChild(s);
+    var fill=function(){if(d.open&&d.children.length===1)cats[k].forEach(function(q){d.appendChild(task(q))})};
+    d.addEventListener("toggle",fill);
+    if(opened.indexOf(k)>=0){d.open=true;fill()}
+    box.appendChild(d);
+  });
+}
+var STRENGTH=["Goblet squats, 3x15","Dumbbell shoulder press, 3x12","Bent-over rows, 3x12","Bicep curls, 3x15","Overhead triceps extension, 3x12","Lateral raises, 3x15","Dumbbell lunges, 3x10 each leg","Plank, 3x30s"];
+var CARDIO="Treadmill: incline 10, speed 3.0, 30 min";
+var KIND=["rest","both","cardio","both","rest","both","rest"];
+var KINDNAME={both:"Strength and cardio",cardio:"Cardio",rest:"Rest day"};
+function plan(box,kind){
+  if(kind==="rest")return;
+  if(kind==="both"){box.appendChild(node("p","2kg dumbbells","soft"));var u=node("ul");STRENGTH.forEach(function(x){u.appendChild(node("li",x))});box.appendChild(u)}
+  box.appendChild(node("p",CARDIO));
+}
+function renderWorkout(){
+  var w=parse(cur).getDay(),box=$("workout");box.replaceChildren();
+  box.appendChild(node("p",KINDNAME[KIND[w]]));plan(box,KIND[w]);
+  var r=$("rota");r.replaceChildren();
+  r.appendChild(node("p","Monday, Wednesday, Friday: strength and cardio"));plan(r,"both");
+  r.appendChild(node("p","Tuesday: cardio only. Thursday, Saturday, Sunday: rest."));
+  var mon=w===1?cur:add(cur,(8-w)%7);
+  $("weighLine").textContent=w===1?"Weigh-in day: record your weight this morning.":"Weigh in on Mondays. Next: Monday "+parse(mon).toLocaleDateString("en-GB",{day:"numeric",month:"long"})+".";
 }
 
 function renderMessage(){
@@ -429,14 +549,12 @@ $("todayBtn").onclick=function(){go(today())};
 $("jump").onchange=function(){var v=this.value;tapped=null;if(isDate(v)&&v<=lastDay()){this.blur();go(v)}};
 $("away").onclick=function(){tapped=null;set("away",!get().away)};
 $("wShow").onclick=function(){wOpen=cur;render()};
-$("goal").onchange=function(){settings().goal=this.value.trim();save();render()};
-$("mySteps").onchange=function(){settings().steps=this.value;save();render()};
+$("allBox").addEventListener("toggle",renderAll);
 window.addEventListener("storage",function(ev){if(ev.key!==KEY||!ev.newValue)return;try{data=clean(JSON.parse(ev.newValue));render()}catch(err){}});
 setInterval(function(){var n=today();if(n!==shown){var was=shown;shown=n;if(cur===was)go(n);else render()}},30000);
 $("rest").onclick=function(ev){var v=ev.target.dataset.v;if(v)set("rest",get().rest===v?"":v)};
 $("moved").onclick=function(){set("moved",!get().moved)};
 [].forEach.call(document.querySelectorAll("[data-c]"),function(b){b.onclick=function(){var f=b.dataset.c;set(f,Math.min(99,Math.max(0,(get()[f]||0)+Number(b.dataset.d))))}});
-$("step").onchange=function(){set("step",this.value)};
 $("walkAt").onchange=function(){set("walkAt",this.value)};
 [].forEach.call(document.querySelectorAll("[data-q]"),function(t){t.onchange=function(){set(t.dataset.q,t.value)}});
 function setWeight(v){
@@ -474,7 +592,8 @@ $("import").onchange=function(){
         dropSamples();
         Object.keys(next.days).forEach(function(k){if(!(mine&&next.days[k].sample))data.days[k]=next.days[k]});
         next.needs.forEach(function(n){if(!data.needs.some(function(m){return m.date===n.date&&m.text===n.text}))data.needs.push(n)});
-        if(next.settings.goal||next.settings.steps)data.settings=next.settings;
+        Object.keys(next.study).forEach(function(k){(data.study||(data.study={}))[k]=next.study[k]});
+        data.milestone=Math.max(data.milestone||1,next.milestone);
         if(blocked){blocked=false;canSave=true;$("storageWarn").hidden=true}
         alert(save()?"Imported.":"Loaded, but this browser could not save it.");render();
       }
