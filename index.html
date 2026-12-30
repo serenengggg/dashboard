@@ -53,6 +53,9 @@ svg{display:block;width:100%;overflow:visible}
 </head>
 <body>
 <main>
+<div class="row" id="tabs" style="margin-bottom:12px;flex-wrap:nowrap"><button id="tabLetter" aria-pressed="true">Letter</button><button id="tabStats" aria-pressed="false">Stats</button></div>
+<div id="statsView" hidden></div>
+<div id="letterView">
 <div class="nav">
   <button id="prev" aria-label="Previous day">&larr; Earlier</button>
   <button id="todayBtn" hidden>Today</button>
@@ -137,6 +140,7 @@ svg{display:block;width:100%;overflow:visible}
   <div class="row"><button id="export">Export my data</button><label class="file">Import a file<input type="file" id="import" accept=".json,application/json"></label></div>
   <p id="lastExport" class="soft"></p>
 </details>
+</div>
 </main>
 <script>
 /* ===== YOUR MESSAGES: edit freely =====
@@ -334,7 +338,7 @@ function render(){
   if(document.activeElement!==$("weight")){$("weight").value=e.weight||"";$("weight").placeholder=lastWeight()?"last: "+lastWeight():"kg"}
   $("sunday").hidden=w!==0;
   [].forEach.call(document.querySelectorAll("[data-q]"),function(t){if(document.activeElement!==t)t.value=e[t.dataset.q]||""});
-  renderStudy();renderWorkout();renderWeek();renderNeeds();renderMessage();
+  renderStudy();renderWorkout();renderWeek();renderNeeds();renderMessage();renderStats();
   $("sampleBar").hidden=!Object.keys(data.days).some(function(k){return data.days[k].sample});
   $("lastExport").textContent=data.lastExport?"Last export started on "+data.lastExport+".":"You have not exported yet.";
 }
@@ -506,6 +510,57 @@ function renderWorkout(){
   var mon=w===1?cur:add(cur,(8-w)%7);
   $("weighLine").textContent=w===1?"Weigh-in day: record your weight this morning.":"Weigh in on Mondays. Next: Monday "+parse(mon).toLocaleDateString("en-GB",{day:"numeric",month:"long"})+".";
 }
+
+/* ===== stats tab ===== */
+var APPLY="2027-03-02",START="2027-01-04";
+function nice(s){return parse(s).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}
+function renderStats(){
+  var box=$("statsView");if(box.hidden)return;
+  box.replaceChildren();
+  var t=today(),h=function(x){box.appendChild(node("h2",x))},p=function(x,c){box.appendChild(node("p",x,c))};
+  var dsa=BANK.filter(function(q){return !q[3]}),con=BANK.filter(function(q){return q[3]});
+  var count=function(list,f){return list.filter(function(q){return f(state(q))}).length};
+  var started=function(s){return s.status!=="n"},left=dsa.length-count(dsa,started);
+  h("LeetCode");
+  p(left+" to go");
+  p((dsa.length-left)+" of "+dsa.length+" started, "+count(dsa,function(s){return s.status==="m"})+" mastered, "+count(dsa,function(s){return s.status==="s"&&s.nextDue<=t})+" due for review.");
+  var bar=node("progress");bar.max=dsa.length;bar.value=dsa.length-left;bar.style.width="100%";bar.style.accentColor="var(--leaf)";bar.setAttribute("aria-label","LeetCode questions started");box.appendChild(bar);
+  h("Start applying");
+  var days=Math.round((parse(APPLY)-parse(t))/864e5);
+  p(nice(APPLY)+(days>0?", in "+days+" days":""));
+  p("This is the target from your old tracker. You don't need all "+dsa.length+" before you apply.","soft");
+  if(left){
+    var from=t>START?t:START,finish=function(rate){return nice(add(from,Math.ceil(left/rate*7)))};
+    p("All "+dsa.length+" started by about "+finish(3)+" at 3 new a week, or "+finish(5)+" at 5 a week.");
+    var weeks=(parse(APPLY)-parse(from))/6048e5;
+    if(weeks>0)p("Finishing them all by the target would take about "+Math.ceil(left/weeks)+" new a week.","soft");
+  }
+  h("Concepts and project");
+  p(count(con,started)+" of "+con.length+" concepts learned.");
+  var m=data.milestone||1;p("Planner Agent: "+Math.min(8,m-1)+" of 8 milestones done.");
+  h("Last 30 days");
+  var real=Object.keys(data.days).filter(function(d){return !data.days[d].sample}).sort();
+  var recent=real.filter(function(d){return d>add(t,-30)&&d<=t}).map(function(d){return data.days[d]});
+  var total=function(f){return recent.reduce(function(n,e){return n+f(e)},0)};
+  p("Moved on "+total(function(e){return e.moved?1:0})+" days.");
+  p("Questions worked: "+total(function(e){return e.solved||0})+".");
+  p("Reach-outs: "+total(function(e){return e.reach||0})+".");
+  p("Sleep: "+total(function(e){return e.rest==="good"?1:0})+" good, "+total(function(e){return e.rest==="ok"?1:0})+" OK, "+total(function(e){return e.rest==="low"?1:0})+" low.");
+  h("Weight");
+  var w=real.filter(function(d){return data.days[d].weight});
+  if(!w.length)p("Nothing recorded yet. First weigh-in: Monday.","soft");
+  else{
+    var a=data.days[w[0]].weight,b=data.days[w[w.length-1]].weight,diff=Math.round((b-a)*10)/10;
+    p(b+" kg latest"+(w.length>1?", "+(diff>0?"+":"")+diff+" kg since "+nice(w[0]):"")+".");
+  }
+}
+function tab(stats){
+  $("statsView").hidden=!stats;$("letterView").hidden=stats;
+  $("tabStats").setAttribute("aria-pressed",stats);$("tabLetter").setAttribute("aria-pressed",!stats);
+  renderStats();window.scrollTo(0,0);
+}
+$("tabStats").onclick=function(){tab(true)};
+$("tabLetter").onclick=function(){tab(false)};
 
 function renderMessage(){
   var t=today(),box=$("message");box.hidden=true;
