@@ -119,6 +119,7 @@ svg text{fill:var(--mute);font:11px Fraunces,Georgia,serif}
   <button id="next" aria-label="Next day">&rsaquo;</button>
 </div>
 <div id="storageWarn" class="note" hidden role="alert"></div>
+<div id="syncWarn" class="note" hidden role="alert"></div>
 <div class="hero"><div id="rings"></div><h1 id="date"></h1></div>
 <div class="legend" id="ringKey"></div>
 <p id="daytype" class="soft"></p>
@@ -177,6 +178,15 @@ svg text{fill:var(--mute);font:11px Fraunces,Georgia,serif}
   <p style="margin:8px 0"><input id="needDate" type="date" aria-label="Date due"></p>
   <div class="row"><button id="needAdd">Add</button></div>
   <ul id="needList"></ul>
+</details>
+<details id="syncBox"><summary>Cloud sync</summary>
+  <p id="syncState" class="soft" aria-live="polite"></p>
+  <div id="syncSetup">
+    <p class="soft">Paste your GitHub token here. It stays on this phone and is sent only to GitHub.</p>
+    <p style="margin:8px 0"><input type="password" id="token" placeholder="github_pat_…" autocomplete="off" aria-label="GitHub token"></p>
+    <div class="row"><button id="connect">Turn on sync</button></div>
+  </div>
+  <div id="syncOn" class="row" hidden><button id="syncNow">Sync now</button><button id="syncOff">Turn off</button></div>
 </details>
 <details><summary>Backup</summary>
   <p class="soft">Saved on this phone only. Deleting the icon or Safari data can erase it.</p>
@@ -256,6 +266,8 @@ function clean(x){
   var out={version:1,days:{},needs:[],lastExport:isDate(x.lastExport)?x.lastExport:null};
   var st=x.settings||{};
   out.settings={goal:typeof st.goal==="string"?st.goal.slice(0,120):"",steps:typeof st.steps==="string"?st.steps.slice(0,2000):""};
+  out.mod={};
+  if(x.mod&&typeof x.mod==="object")Object.keys(x.mod).forEach(function(k){if(/^[dsnm]:/.test(k)&&Number.isFinite(x.mod[k])&&x.mod[k]>0)out.mod[k]=x.mod[k]});
   out.study={};
   var sv=x.study&&typeof x.study==="object"?x.study:{};
   BANK.forEach(function(q){var s=cleanState(sv[q[0]]);if(s)out.study[q[0]]=s});
@@ -293,10 +305,106 @@ try{
 
 function save(){
   if(!canSave)return false;
-  try{localStorage.setItem(KEY,JSON.stringify(data));return true}
+  stamp();
+  try{localStorage.setItem(KEY,JSON.stringify(data));queueSync();return true}
   catch(err){warn("That last change was not saved. Export your data now.");return false}
 }
 
+/* ===== cloud sync: one private GitHub file ===== */
+var SYNC="morningLetter.sync",REPO="https://api.github.com/repos/serenengggg/dashboard-data",shadow={},timer=null,busy=false,again=false;
+function token(){try{return localStorage.getItem(SYNC)||""}catch(err){return ""}}
+/* one record per day, question, deadline and milestone, so two copies can be merged */
+function records(x){
+  var r={};
+  Object.keys(x.days).forEach(function(d){if(!x.days[d].sample)r["d:"+d]=x.days[d]});
+  Object.keys(x.study||{}).forEach(function(k){r["s:"+k]=x.study[k]});
+  (x.needs||[]).forEach(function(n){r["n:"+n.date+"|"+n.text]=n});
+  if(x.milestone>1)r["m:planner"]=x.milestone;
+  return r;
+}
+/* same text for the same record, whatever order its fields are in */
+function stable(v){return JSON.stringify(v,function(k,x){if(!x||typeof x!=="object"||Array.isArray(x))return x;var o={};Object.keys(x).sort().forEach(function(n){o[n]=x[n]});return o})}
+function snap(){var r=records(data),o={};Object.keys(r).forEach(function(k){o[k]=stable(r[k])});return o}
+function stamp(){
+  var now=snap(),m=data.mod||(data.mod={});
+  Object.keys(now).concat(Object.keys(shadow)).forEach(function(k){if(now[k]!==shadow[k])m[k]=Math.max(Date.now(),(m[k]||0)+1)});
+  shadow=now;
+}
+function merge(a,b){
+  var ra=records(a),rb=records(b),am=a.mod||{},bm=b.mod||{},out={version:1,days:{},study:{},needs:[],milestone:1,mod:{},lastExport:a.lastExport,settings:a.settings};
+  var keys={};[ra,rb,am,bm].forEach(function(o){Object.keys(o).forEach(function(k){keys[k]=1})});
+  Object.keys(keys).sort().forEach(function(k){
+    var x=am[k]||0,y=bm[k]||0,v=y>x?rb[k]:x>y?ra[k]:(ra[k]!==undefined?ra[k]:rb[k]),id=k.slice(2);
+    if(x||y||v!==undefined)out.mod[k]=Math.max(x,y,1);
+    if(v===undefined)return;
+    if(k[0]==="d")out.days[id]=v;else if(k[0]==="s")out.study[id]=v;else if(k[0]==="n")out.needs.push(v);else out.milestone=v;
+  });
+  return out;
+}
+/* what decides whether the online copy needs rewriting */
+function print(x){return stable([records(x),x.mod||{}])}
+function api(url,opt){
+  opt=opt||{};opt.cache="no-store";opt.headers={Authorization:"Bearer "+token(),Accept:"application/vnd.github+json"};
+  return fetch(url,opt);
+}
+function fail(code){var e=new Error("sync");e.code=code;return e}
+function b64(s){var b=new TextEncoder().encode(s),t="",i;for(i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(t)}
+function unb64(s){return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),function(c){return c.charCodeAt(0)}))}
+async function syncOnce(){
+  var check=await api(REPO);
+  if(!check.ok)throw fail(check.status);
+  if((await check.json()).private!==true)throw fail("public");
+  var got=await api(REPO+"/contents/data.json"),remote=null,sha;
+  if(got.ok){var f=await got.json();sha=f.sha;remote=clean(JSON.parse(unb64(f.content)))}
+  else if(got.status!==404)throw fail(got.status);
+  stamp();
+  var merged=merge(data,remote||{days:{},study:{},needs:[],mod:{}});
+  var changed=stable(records(data))!==stable(records(merged));
+  /* sample weeks only stay while nothing real exists */
+  if(!Object.keys(merged.days).length)Object.keys(data.days).forEach(function(d){if(data.days[d].sample)merged.days[d]=data.days[d]});
+  data=merged;shadow=snap();
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(err){}
+  if(changed)render();
+  if(remote&&print(remote)===print(merged))return;
+  var up={version:1,days:{},study:merged.study,needs:merged.needs,milestone:merged.milestone,mod:merged.mod};
+  Object.keys(merged.days).forEach(function(d){if(!merged.days[d].sample)up.days[d]=merged.days[d]});
+  var put=await api(REPO+"/contents/data.json",{method:"PUT",body:JSON.stringify({message:"Sync",content:b64(JSON.stringify(up)),sha:sha})});
+  if(!put.ok)throw fail(put.status);
+}
+function syncUI(msg,bad){
+  var on=!!token();
+  $("syncSetup").hidden=on;$("syncOn").hidden=!on;
+  $("syncState").textContent=msg||(on?"Sync is on.":"Sync is off.");
+  $("syncWarn").hidden=!bad;$("syncWarn").textContent=bad?"Not synced. "+msg:"";
+}
+var WHY={401:"GitHub rejected the token. Turn sync off and paste a new one.",403:"The token needs Contents: read and write.",404:"The token can't see dashboard-data.",public:"dashboard-data is public. Make it private first."};
+async function sync(){
+  if(!token()||blocked)return;
+  if(busy){again=true;return}
+  busy=true;clearTimeout(timer);
+  try{
+    try{await syncOnce()}
+    catch(err){if(err.code===409||err.code===422)await syncOnce();else throw err}
+    syncUI("Synced at "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+".");
+  }catch(err){
+    var why=WHY[err.code]||(navigator.onLine===false?"You're offline. It will retry.":"Something went wrong. It will retry.");
+    syncUI(why,true);
+  }
+  busy=false;
+  if(again){again=false;queueSync()}
+}
+function queueSync(){if(!token())return;clearTimeout(timer);timer=setTimeout(sync,2500)}
+$("connect").onclick=function(){
+  var v=$("token").value.trim();if(!v)return;
+  try{localStorage.setItem(SYNC,v)}catch(err){syncUI("This browser can't save the token.",true);return}
+  $("token").value="";syncUI("Connecting…");sync();
+};
+$("syncNow").onclick=function(){syncUI("Syncing…");sync()};
+$("syncOff").onclick=function(){try{localStorage.removeItem(SYNC)}catch(err){}clearTimeout(timer);syncUI()};
+window.addEventListener("online",sync);
+document.addEventListener("visibilitychange",sync);
+shadow=snap();
+syncUI();
 var cur=today(),shown=today(),tapped=null;
 document.addEventListener("click",function(ev){tapped=ev.target.closest("button")},true);
 document.addEventListener("change",function(ev){tapped=ev.target},true);
@@ -665,7 +773,7 @@ $("jump").onchange=function(){var v=this.value;tapped=null;if(isDate(v)&&v<=last
 $("away").onclick=function(){tapped=null;set("away",!get().away)};
 $("wShow").onclick=function(){wOpen=cur;render()};
 $("allBox").addEventListener("toggle",renderAll);
-window.addEventListener("storage",function(ev){if(ev.key!==KEY||!ev.newValue)return;try{data=clean(JSON.parse(ev.newValue));render()}catch(err){}});
+window.addEventListener("storage",function(ev){if(ev.key!==KEY||!ev.newValue)return;try{data=clean(JSON.parse(ev.newValue));shadow=snap();render()}catch(err){}});
 setInterval(function(){var n=today();if(n!==shown){var was=shown;shown=n;if(cur===was)go(n);else render()}},30000);
 $("rest").onclick=function(ev){var hit=ev.target.closest("button"),v=hit&&hit.dataset.v;if(v)set("rest",get().rest===v?"":v)};
 $("moved").onclick=function(){set("moved",!get().moved)};
@@ -717,7 +825,7 @@ $("import").onchange=function(){
   r.readAsText(f);
 };
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&today()!==shown){shown=today();go(shown)}});
-save();render();
+save();render();sync();
 })();
 </script>
 </body>
