@@ -63,15 +63,15 @@ svg{display:block;width:100%;overflow:visible}
 </div>
 <p class="soft" style="text-align:center;margin:4px 0"><label>Go to a day <input type="date" id="jump" style="width:auto;min-height:44px"></label></p>
 <div id="storageWarn" class="note" hidden role="alert"></div>
-<div id="sampleBar" class="soft" hidden style="text-align:center">Past weeks are made-up samples. <button id="clearSample" class="quiet">Remove them</button></div>
+<div id="sampleBar" class="soft" hidden style="text-align:center">Sample data. <button id="clearSample" class="quiet">Remove them</button></div>
 
 <h1 id="date"></h1>
 <p id="daytype" class="soft"></p>
 <p id="message" style="font-style:italic;text-align:center" hidden></p>
 <div id="needs"></div>
-<p id="bedtime" class="note" hidden>Tomorrow is an office and school day. Put the phone down a little earlier tonight.</p>
+<p id="bedtime" class="note" hidden>Early day tomorrow. Phone down sooner.</p>
 
-<p style="text-align:center"><button id="away" class="quiet">Travelling or taking the day off</button></p>
+<p style="text-align:center"><button id="away" class="quiet">Day off</button></p>
 <h2>How did you sleep?</h2>
 <div class="row" id="rest">
   <button data-v="low">Low</button><button data-v="ok">OK</button><button data-v="good">Good</button>
@@ -85,10 +85,10 @@ svg{display:block;width:100%;overflow:visible}
 <p><label>I'll walk at <input type="time" id="walkAt" style="width:auto"></label></p>
 </div>
 <p id="weighLine" class="note"></p>
-<h2>Later, tap what happened</h2>
+<h2>Done today</h2>
 <div class="stack">
-  <button id="moved">I moved for 10 minutes</button>
-  <button data-c="reach" data-d="1">I reached out<span id="reach"></span></button>
+  <button id="moved">Moved 10 min</button>
+  <button data-c="reach" data-d="1">Reached out<span id="reach"></span></button>
   <button class="undo" data-c="reach" data-d="-1" id="reachUndo">Take one reach-out back</button>
 </div>
 
@@ -100,7 +100,7 @@ svg{display:block;width:100%;overflow:visible}
     <input id="weight" type="number" inputmode="decimal" step="0.1" min="20" max="300" style="text-align:center;min-width:0">
     <button id="wUp" style="flex:0 0 64px" aria-label="0.1 kg more">+</button>
   </div>
-  <small>Optional. If it changes how you eat or feel about yourself, stop recording it.</small>
+  <small>Optional. Stop if it upsets you.</small>
 </div>
 <p id="saved" class="soft" aria-live="polite"></p>
 
@@ -113,30 +113,21 @@ svg{display:block;width:100%;overflow:visible}
 
 <details id="weekBox"><summary>This week, in leaves</summary><div id="week"></div></details>
 
-<details id="allBox"><summary>All LeetCode and concept questions</summary><div id="all"></div></details>
+<details id="allBox"><summary>All questions</summary><div id="all"></div></details>
 
-<details><summary>My workout week</summary><div id="rota"></div></details>
+<details><summary>Workout week</summary><div id="rota"></div></details>
 
-<details><summary>Something that needs me</summary>
-  <p class="soft">A reply, interview or deadline. It appears at the top from two days before.</p>
+<details><summary>Deadlines</summary>
+  <p class="soft">Shows at the top 2 days before.</p>
   <p><input id="needText" placeholder="What is it?" maxlength="200" aria-label="What needs you"></p>
   <p><input id="needDate" type="date" aria-label="Date due"></p>
   <div class="row"><button id="needAdd">Add</button></div>
   <ul id="needList"></ul>
 </details>
 
-<p class="soft">Saved only in this browser. It can be erased, so export a copy now and then.</p>
-<details><summary>Where your entries live, and your copy</summary>
-  <p><strong>Only in this browser, on this device.</strong> Nothing is sent anywhere. Your phone and laptop keep separate copies, and so does each browser.</p>
-  <p>You can lose them if:</p>
-  <ul>
-    <li>you clear browsing history, cookies or site data</li>
-    <li>you use a private or incognito window</li>
-    <li>the browser removes stored data itself, for example when space is low or after a long gap (Safari is known for this with websites)</li>
-    <li>you move or rename this file, which some browsers treat as a new page</li>
-    <li>you remove the browser, or reset or lose the device</li>
-  </ul>
-  <p>Export a file now and then, perhaps each Sunday, and keep it somewhere else. The file is plain text, so anyone who has it can read it.</p>
+<p class="soft">Saved on this device only.</p>
+<details><summary>Backup</summary>
+  <p>Clearing Safari data or deleting the app icon can erase your entries. Export now and then.</p>
   <div class="row"><button id="export">Export my data</button><label class="file">Import a file<input type="file" id="import" accept=".json,application/json"></label></div>
   <p id="lastExport" class="soft"></p>
 </details>
@@ -162,54 +153,15 @@ svg{display:block;width:100%;overflow:visible}
    Sample entries are ignored.                                        */
 window.BIRTHDAY = "";
 window.MESSAGES = {
-  birthday: [
-    "Happy birthday. Nothing on this page is more important than your day.",
-    "Happy birthday. The list can wait, if you want it to."
-  ],
-  back: [
-    "Welcome back. Start from today.",
-    "Some days went unrecorded. You don't need to fill them in.",
-    "It's good to see you. One small thing is enough for today.",
-    "The page kept your place. There's nothing to catch up on.",
-    "You're here now. How did you sleep?"
-  ],
-  hardWeek: [
-    "Sleep has been low lately. A smaller day is a sensible one.",
-    "This has been a tiring stretch. Choose one thing and let the others wait.",
-    "Several low nights in a week is worth noticing. Could tonight end earlier?",
-    "You don't have to push through all of it today. If poor sleep goes on, tell a doctor."
-  ],
-  lowToday: [
-    "Low today. Ten minutes counts.",
-    "A tired morning. One review is plenty.",
-    "Go gently. Today can be very small."
-  ],
-  goodRun: [
-    "The last few days had real effort in them.",
-    "You've been doing the things. Rest is allowed too.",
-    "It's been a good few days. Tomorrow doesn't have to match them.",
-    "Something is working. You might note what made it easier."
-  ],
-  monday: [
-    "Monday. Just today's part.",
-    "A new week, with a clean page.",
-    "Monday at home. Open a window before you open your messages.",
-    "You don't need a plan for the whole week this morning."
-  ],
-  sunday: [
-    "Sunday. Three short questions, when you feel like it.",
-    "Look back kindly. Short answers are fine."
-  ],
-  office: [
-    "A long day: office, then school. Keep it small.",
-    "Today already asks a lot. A short walk between places counts."
-  ],
-  ordinary: [
-    "An ordinary morning. Those are useful too.",
-    "Nothing special to report. Have some water and begin.",
-    "One message to one person is a real step.",
-    "The page can wait while you wake up."
-  ]
+  birthday: ["Happy birthday.", "Happy birthday. The list can wait."],
+  back: ["Welcome back.", "No need to fill gaps.", "One small thing is enough.", "Nothing to catch up on.", "Good to see you."],
+  hardWeek: ["Sleep's been low. Go smaller.", "Pick one thing.", "Try an earlier night.", "If poor sleep goes on, see a doctor."],
+  lowToday: ["Low day. Ten minutes counts.", "One review is plenty.", "Go gently."],
+  goodRun: ["Good few days.", "Rest is allowed too.", "No need to match yesterday.", "Something's working."],
+  monday: ["Just today's part.", "Clean page.", "Window first, messages later.", "One day at a time."],
+  sunday: ["Three short questions.", "Look back kindly."],
+  office: ["Long day. Keep it small.", "A short walk counts."],
+  ordinary: ["Ordinary is useful.", "Water, then begin.", "One message is a real step.", "Wake up first."]
 };
 </script>
 <script>
@@ -324,8 +276,8 @@ function render(){
   $("next").disabled=cur>=lastDay();
   if(document.activeElement!==$("jump")){$("jump").value=cur;$("jump").max=lastDay()}
   $("plan").hidden=!!e.away;
-  $("away").textContent=e.away?"Away or off. Tap to undo.":"Travelling or taking the day off";
-  if(e.away)$("daytype").textContent="Away or off. Nothing is expected.";
+  $("away").textContent=e.away?"Day off. Undo":"Day off";
+  if(e.away)$("daytype").textContent="Day off.";
   $("bedtime").hidden=!(cur===today()&&!e.away&&(w===2||w===3)&&new Date().getHours()>=18);
   [].forEach.call($("rest").children,function(b){b.setAttribute("aria-pressed",e.rest===b.dataset.v)});
   $("walkAt").value=e.walkAt||"";
@@ -473,7 +425,7 @@ function renderStudy(){
   }
   show.forEach(function(q){box.appendChild(task(q))});
   if(more.length){
-    var d=node("details");d.open=!!wasOpen;d.appendChild(node("summary",more.length+" more reviews waiting, if you want them"));
+    var d=node("details");d.open=!!wasOpen;d.appendChild(node("summary",more.length+" more reviews"));
     more.forEach(function(q){d.appendChild(task(q))});box.appendChild(d);
   }
   renderAll();
@@ -498,7 +450,7 @@ var KIND=["rest","both","cardio","both","rest","both","rest"];
 var KINDNAME={both:"Strength and cardio",cardio:"Cardio",rest:"Rest day"};
 function plan(box,kind){
   if(kind==="rest")return;
-  if(kind==="both"){box.appendChild(node("p","Dumbbells. Pick a weight that makes the last 2 reps hard but still clean. When every set reaches the top number, go up one step next time. Start light the first time with a new weight, and stop if something hurts.","soft"));var u=node("ul");STRENGTH.forEach(function(x){u.appendChild(node("li",x))});box.appendChild(u)}
+  if(kind==="both"){box.appendChild(node("p","Last 2 reps hard but clean. Top reps on every set? Go heavier. Stop if it hurts.","soft"));var u=node("ul");STRENGTH.forEach(function(x){u.appendChild(node("li",x))});box.appendChild(u)}
   box.appendChild(node("p",CARDIO));
 }
 function renderWorkout(){
@@ -508,7 +460,7 @@ function renderWorkout(){
   r.appendChild(node("p","Monday, Wednesday, Friday: strength and cardio"));plan(r,"both");
   r.appendChild(node("p","Tuesday: cardio only. Thursday, Saturday, Sunday: rest."));
   var mon=w===1?cur:add(cur,(8-w)%7);
-  $("weighLine").textContent=w===1?"Weigh-in day: record your weight this morning.":"Weigh in on Mondays. Next: Monday "+parse(mon).toLocaleDateString("en-GB",{day:"numeric",month:"long"})+".";
+  $("weighLine").textContent=w===1?"Weigh in today.":"Next weigh-in: Mon "+parse(mon).toLocaleDateString("en-GB",{day:"numeric",month:"long"})+".";
 }
 
 /* ===== stats tab ===== */
@@ -528,12 +480,11 @@ function renderStats(){
   h("Start applying");
   var days=Math.round((parse(APPLY)-parse(t))/864e5);
   p(nice(APPLY)+(days>0?", in "+days+" days":""));
-  p("This is the target from your old tracker. You don't need all "+dsa.length+" before you apply.","soft");
-  if(left){
+    if(left){
     var from=t>START?t:START,finish=function(rate){return nice(add(from,Math.ceil(left/rate*7)))};
-    p("All "+dsa.length+" started by about "+finish(3)+" at 3 new a week, or "+finish(5)+" at 5 a week.");
+    p("All "+dsa.length+" at 5 a week: "+finish(5)+".");
     var weeks=(parse(APPLY)-parse(from))/6048e5;
-    if(weeks>0)p("Finishing them all by the target would take about "+Math.ceil(left/weeks)+" new a week.","soft");
+    if(weeks>0)p("All by target: "+Math.ceil(left/weeks)+" a week.","soft");
   }
   h("Concepts and project");
   p(count(con,started)+" of "+con.length+" concepts learned.");
