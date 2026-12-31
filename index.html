@@ -75,7 +75,7 @@ h1 b{font-weight:400;font-size:4.6rem;line-height:1}
 .tile span{font-size:.76rem;color:var(--mute);display:block;line-height:1.25}
 .walk{display:flex;align-items:center;gap:12px}
 .walk svg{width:74px;height:34px;flex:none}
-.stack{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stack{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
 .stack button{background:var(--card)}
 .stack button[aria-pressed=true]{background:var(--leaf)}
 .stack .undo{grid-column:1/-1;border:0;background:transparent;font-size:.8rem;min-height:36px}
@@ -140,8 +140,6 @@ svg text{fill:var(--mute);font:11px Fraunces,Georgia,serif}
 </div>
 <div class="stack">
   <button id="moved">Moved 10 min</button>
-  <button data-c="reach" data-d="1">Reached out<span id="reach"></span></button>
-  <button class="undo" data-c="reach" data-d="-1" id="reachUndo">Undo reach-out</button>
 </div>
 
 <h2>This week</h2>
@@ -209,7 +207,7 @@ svg text{fill:var(--mute);font:11px Fraunces,Georgia,serif}
    back      nothing recorded in the last 3 days, but something before that
    hardWeek  4 or more "Low" sleeps in the last 7 days
    lowToday  you tapped "Low" today
-   goodRun   you moved, reached out or worked a question on 4 of the last 5 days
+   goodRun   you moved or worked a question on 4 of the last 5 days
    monday    it is Monday
    sunday    it is Sunday
    office    it is Wednesday or Thursday
@@ -225,7 +223,7 @@ window.MESSAGES = {
   monday: ["Just today's part.", "Clean page.", "Window first, messages later.", "One day at a time."],
   sunday: ["Three short questions.", "Look back kindly."],
   office: ["Long day. Keep it small.", "A short walk counts."],
-  ordinary: ["Ordinary is useful.", "Water, then begin.", "One message is a real step.", "Wake up first."]
+  ordinary: ["Ordinary is useful.", "Water, then begin.", "A small step is a step.", "Wake up first."]
 };
 </script>
 <script>
@@ -443,8 +441,7 @@ function render(){
   $("bedtime").hidden=!(cur===today()&&!e.away&&(w===2||w===3)&&new Date().getHours()>=18);
   [].forEach.call($("rest").children,function(b){b.setAttribute("aria-pressed",e.rest===b.dataset.v)});
   $("moved").setAttribute("aria-pressed",!!e.moved);
-  ["reach"].forEach(function(f){$(f).textContent=e[f]?" \u00b7 "+e[f]:"";$(f+"Undo").style.visibility=e[f]?"visible":"hidden"});
-  theme();
+    theme();
   var showW=w===1||!!e.weight||wOpen===cur;
   $("weightBox").hidden=!showW;$("wShow").hidden=showW;
   $("wTitle").textContent=(w===1?"Monday weight":"Weight")+" (kg)";
